@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	_ "time/tzdata"
 )
 
 // ÖBB Scotty JSONP response structures
@@ -213,9 +215,10 @@ func fetchStation(stationID, directionID string, numJourneys, additionalTime int
 	url := fmt.Sprintf(
 		"%s?L=vs_scotty.vs_liveticker&tickerID=dep&start=yes&eqstops=false"+
 			"&evaId=%s&dirInput=%s&showJourneys=%d&maxJourneys=%d"+
-			"&additionalTime=%d&productsFilter=%s&boardType=dep&outputMode=tickerDataOnly",
+			"&additionalTime=%d&productsFilter=%s&boardType=dep&outputMode=tickerDataOnly"+
+			"&date=%s&time=%s",
 		scottyBaseURL, stationID, directionID, numJourneys, numJourneys,
-		additionalTime, productsFilter,
+		additionalTime, productsFilter, now.Format("02.01.2006"), now.Format("15:04"),
 	)
 
 	resp, err := httpClient.Get(url)
@@ -295,10 +298,9 @@ func timeToMinutes(hhmm string) int {
 
 func minutesFromNow(absoluteMinutes, nowMinutes int) int {
 	diff := absoluteMinutes - nowMinutes
-	if diff < -12*60 {
+	if diff < -3*60 { // Up to 3 hours in the past (for delays)
 		diff += 24 * 60
-	}
-	if diff > 12*60 {
+	} else if diff > 21*60 { // Up to 21 hours in the future
 		diff -= 24 * 60
 	}
 	return diff
